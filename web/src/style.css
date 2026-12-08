@@ -11,3 +11,9 @@ table { border-collapse: collapse; }
 th, td { text-align: left; padding: .85rem 1.25rem; border-bottom: 1px solid #dbe2dc; overflow-wrap: anywhere; }
 th { background: #e8eee8; }
 button { font: inherit; background: #153e38; color: white; border: 0; padding: .45rem 1rem; cursor: pointer; }
+form { display: grid; gap: 1rem; max-width: 25rem; }
+form label { display: grid; gap: .25rem; font-weight: 600; }
+input { width: 100%; padding: .5rem; border: 1px solid #71857c; font: inherit; }
+form button { justify-self: start; }
+button:disabled { opacity: .65; cursor: wait; }
+.account { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }

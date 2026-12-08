@@ -1,56 +1,63 @@
-# Go + React starter
+# Session login and Projects permissions
 
-A local, read-only Projects example. A single Go executable serves the Vite build and a Huma JSON API at the same origin. PostgreSQL stores the projects. The example has no authentication and binds to loopback by default.
+This branch implements the [opt-in scaffolding skill](.agents/skills/scaffold-auth/SKILL.md) from the [read-only starter](https://github.com/kenlck/go-react-starter/tree/main). A member can sign in and view their session. An admin can also read Projects. PostgreSQL stores accounts, roles, projects, and sessions.
 
-## Local development
+## Try both roles
 
-Install Go 1.25.5 or compatible newer Go, Node.js 22.12+ with npm (tested on Node 24), GNU Make, Bash and Docker with Compose v2. Run from the repository root:
+Install Go 1.25.5+, Node.js 22.12+ with npm, Bash, GNU Make and Docker with Compose v2. From the repository root:
 
 ```sh
+git switch examples/auth-permissions
 make setup
+make db
+make migrate
+export DATABASE_URL='postgres://starter:starter@127.0.0.1:54329/starter?sslmode=disable'
+```
+
+Run the following in Bash. Choose a different password of 12–72 bytes for each account. Only an operator with database access can enroll accounts or grant the admin role.
+
+```bash
+for role in member admin; do
+  read -rsp "Choose a password for $role: " password
+  echo
+  printf '%s\n' "$password" | go run ./cmd/account -username "$role" -role "$role"
+  unset password
+done
+docker compose exec db psql -U starter -d starter -c "INSERT INTO projects (name) VALUES ('Website refresh');"
 make dev
 ```
 
-Open http://127.0.0.1:5173/projects. Vite reloads React and proxies relative /api requests to Gin on port 3000. Air rebuilds Go on source edits. Ctrl+C stops both watchers. Compose keeps PostgreSQL running with a named volume. Use `docker compose stop db` to stop it and retain records.
+Open http://127.0.0.1:5173/projects. Sign in as `member` to see the access denial. Sign out, then sign in as `admin` to see the sample row. Reload to check that your session persists. Vite proxies relative API requests to Go, and Air reloads the backend. Stop the watchers with Ctrl+C and stop the database with `docker compose stop db`.
 
-The development command starts PostgreSQL and explicitly invokes Goose before starting the watchers. With it running, try the API from another terminal:
+## API and browser behavior
 
-```sh
-docker compose exec db psql -U starter -d starter -c "INSERT INTO projects (name) VALUES ('Website refresh');"
-curl http://127.0.0.1:3000/api/projects
-```
+| Operation | Anonymous | Member | Admin |
+| --- | --- | --- | --- |
+| POST /api/login | Valid credentials issue a session | May sign in again | May sign in again |
+| GET /api/session | 401 | Own username and role | Own username and role |
+| GET /api/projects | 401 | 403 | 200 with project rows |
+| POST /api/logout | 401 | Revoke session | Revoke session |
 
-A fresh database yields `{"projects":[]}`. Reload the screen after inserting a row. The API orders projects by ID. A failed read displays a retry button.
+Unsafe requests must include an Origin matching APP_ORIGIN. Browsers supply the header. Use the exact local URL above when running Vite. The server enforces the role on every Projects request. The session cookie is host-only and HttpOnly. HTTPS enables Secure cookies. Plain HTTP development requires a loopback origin and listener. The Go executable never applies migrations on startup.
 
-## Contract and checks
+## Generate, verify and build
 
 ```sh
 make generate
 ./scripts/check-generated.sh
 make test
 make build
+python3 scripts/test-auth.py
 ```
 
-The schema command constructs the same Huma routes used by the server without opening a database connection. Hey API reads openapi.json and writes the SDK and TanStack Query helpers under web/src/generated. Commit both outputs with related API changes. The check compares two consecutive generations with the starting files. Tests exercise HTTP routing, missing assets and database errors, then type-check the frontend.
+The Python 3 integration test starts and removes a separate PostgreSQL container and exercises the compiled server. It checks enrollment, password failures, role enforcement, expiry, revocation and cookie settings.
 
-## Run the built executable
+OpenAPI generation uses the same Huma routes without opening a database. Hey API produces the React client and TanStack Query helpers. To serve the embedded app after building, stop the development watchers and use the database connection string exported above:
 
 ```sh
-make db
-make migrate
-export DATABASE_URL='postgres://starter:starter@127.0.0.1:54329/starter?sslmode=disable'
-go run ./cmd/migrate status
-GIN_MODE=release ./bin/starter
+APP_ORIGIN=http://127.0.0.1:3000 GIN_MODE=release ./bin/starter
 ```
 
-Open http://127.0.0.1:3000/projects. The binary includes the frontend and can be moved or run from another directory. Runtime requires PostgreSQL and the connection string. Set LISTEN_ADDR to override the default 127.0.0.1:3000. The server never runs migrations. Apply new SQL migrations with `go run ./cmd/migrate up` from the source checkout. The checked-in Compose credentials are for local development.
+Open http://127.0.0.1:3000/projects. For a TLS reverse proxy, set APP_ORIGIN to its exact external HTTPS origin and restrict direct access to the backend. The example has no password recovery, MFA, login throttling or automated deletion of expired session records. Before an internet deployment, provide abuse controls, account lifecycle procedures, TLS and operational monitoring.
 
-The schema is available at /api/openapi.json. Only GET /api/projects exposes project data. Writes, ownership and authentication are outside this milestone.
-
-## License
-
-[MIT](LICENSE)
-
-## Optional login and permissions
-
-In Codex, ask “Use $scaffold-auth to add sign-in and restrict the Projects list to admins.” Describe the access rule your project needs. The [repository skill](.agents/skills/scaffold-auth/SKILL.md) guides implementation on demand. For a working implementation, see the [login and permissions example](https://github.com/kenlck/go-react-starter/tree/examples/auth-permissions).
+[MIT license](LICENSE)

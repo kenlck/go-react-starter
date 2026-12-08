@@ -10,7 +10,7 @@ import (
 
 func main() {
 	gin.SetMode(gin.ReleaseMode)
-	_, api := httpapp.New(nil, nil)
+	_, api := httpapp.New(nil, nil, "")
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
 	if err := enc.Encode(api.OpenAPI()); err != nil {

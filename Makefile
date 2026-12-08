@@ -17,5 +17,6 @@ test:
 build:
 	npm --prefix web run build
 	go build -trimpath -o bin/starter ./cmd/server
+dev: export APP_ORIGIN ?= http://127.0.0.1:5173
 dev: db migrate
 	./scripts/dev.sh
