@@ -1,0 +1,6 @@
+interface:
+  display_name: "Scaffold Auth"
+  short_description: "Add same-origin session login and backend permissions"
+  default_prompt: "Use $scaffold-auth to add login and protect the requested operation."
+policy:
+  allow_implicit_invocation: false

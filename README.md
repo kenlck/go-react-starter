@@ -50,3 +50,7 @@ The schema is available at /api/openapi.json. Only GET /api/projects exposes pro
 ## License
 
 [MIT](LICENSE)
+
+## Optional login and permissions
+
+In Codex, ask “Use $scaffold-auth to add sign-in and restrict the Projects list to admins.” Describe the access rule your project needs. The [repository skill](.agents/skills/scaffold-auth/SKILL.md) guides implementation on demand. For a working implementation, see the [login and permissions example](https://github.com/kenlck/go-react-starter/tree/examples/auth-permissions).
